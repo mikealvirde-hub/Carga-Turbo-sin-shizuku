@@ -1,0 +1,47 @@
+name: Compilar APK CargaTurbo (Sin Shizuku)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Organizar estructura plana para Android
+        run: |
+          mkdir -p src/main/java/com/mike/cargaturbo res/values res/drawable res/mipmap-anydpi-v26
+          mv *.kt src/main/java/com/mike/cargaturbo/
+          [ -f styles.xml ] && mv styles.xml res/values/styles.xml
+          [ -f ic_launcher_background.xml ] && mv ic_launcher_background.xml res/drawable/ic_launcher_background.xml
+          [ -f ic_launcher_foreground.xml ] && mv ic_launcher_foreground.xml res/drawable/ic_launcher_foreground.xml
+          [ -f ic_launcher.xml ] && mv ic_launcher.xml res/mipmap-anydpi-v26/ic_launcher.xml
+          [ -f ic_launcher_round.xml ] && mv ic_launcher_round.xml res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compilar APK Debug
+        run: gradle assembleDebug --no-daemon
+
+      - name: Subir APK generado
+        uses: actions/upload-artifact@v4
+        with:
+          name: CargaTurbo-SinShizuku-APK
+          path: build/outputs/apk/debug/*.apk
+          if-no-files-found: error
